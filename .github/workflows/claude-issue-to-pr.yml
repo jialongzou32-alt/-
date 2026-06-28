@@ -10,6 +10,7 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
+  id-token: write
 
 jobs:
   claude-on-mention:
@@ -28,17 +29,13 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          custom_instructions: |
+          prompt: |
             你是这个团队的 AI 开发助手。请严格遵守 CLAUDE.md 中的规范。
             实现任务时：
-            1. 先分析 Issue 需求，理清边界
+            1. 先分析需求，理清边界
             2. 创建命名格式为 feat/issue-{编号}-{简短描述} 的分支
             3. 编写代码，附带必要的注释
-            4. 确保不破坏现有测试
-            5. 创建 PR，标题格式：[feat] 简述 (closes #编号)
-            6. PR 描述中列出：改动内容、测试方式、注意事项
-          max_turns: 20
-          timeout_minutes: 15
+            4. 创建 PR，标题格式：[feat] 简述 (closes #编号)
 
   claude-on-label:
     name: Claude 响应标签触发
@@ -57,18 +54,6 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
-            请实现以下 Issue 中描述的功能：
+            请实现以下 Issue 中描述的功能并创建 PR：
             Issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}
             ${{ github.event.issue.body }}
-            请按照 CLAUDE.md 规范完成实现并创建 PR。
-          custom_instructions: |
-            你是这个团队的 AI 开发助手。请严格遵守 CLAUDE.md 中的规范。
-            实现任务时：
-            1. 先分析 Issue 需求，理清边界
-            2. 创建命名格式为 feat/issue-{编号}-{简短描述} 的分支
-            3. 编写代码，附带必要的注释
-            4. 确保不破坏现有测试
-            5. 创建 PR，标题格式：[feat] 简述 (closes #编号)
-            6. PR 描述中列出：改动内容、测试方式、注意事项
-          max_turns: 20
-          timeout_minutes: 15
