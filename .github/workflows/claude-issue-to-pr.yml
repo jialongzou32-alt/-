@@ -1,0 +1,74 @@
+name: Claude Issue → PR 自动化
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  claude-on-mention:
+    name: Claude 响应 @claude 提及
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'issue_comment' &&
+      !github.event.issue.pull_request &&
+      contains(github.event.comment.body, '@claude')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 运行 Claude Code Action
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          custom_instructions: |
+            你是这个团队的 AI 开发助手。请严格遵守 CLAUDE.md 中的规范。
+            实现任务时：
+            1. 先分析 Issue 需求，理清边界
+            2. 创建命名格式为 feat/issue-{编号}-{简短描述} 的分支
+            3. 编写代码，附带必要的注释
+            4. 确保不破坏现有测试
+            5. 创建 PR，标题格式：[feat] 简述 (closes #编号)
+            6. PR 描述中列出：改动内容、测试方式、注意事项
+          max_turns: 20
+          timeout_minutes: 15
+
+  claude-on-label:
+    name: Claude 响应标签触发
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'issues' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'claude-implement'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 运行 Claude Code Action
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            请实现以下 Issue 中描述的功能：
+            Issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}
+            ${{ github.event.issue.body }}
+            请按照 CLAUDE.md 规范完成实现并创建 PR。
+          custom_instructions: |
+            你是这个团队的 AI 开发助手。请严格遵守 CLAUDE.md 中的规范。
+            实现任务时：
+            1. 先分析 Issue 需求，理清边界
+            2. 创建命名格式为 feat/issue-{编号}-{简短描述} 的分支
+            3. 编写代码，附带必要的注释
+            4. 确保不破坏现有测试
+            5. 创建 PR，标题格式：[feat] 简述 (closes #编号)
+            6. PR 描述中列出：改动内容、测试方式、注意事项
+          max_turns: 20
+          timeout_minutes: 15
